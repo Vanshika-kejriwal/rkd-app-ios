@@ -310,7 +310,7 @@ class _ServiceDetailState extends State<ServiceDetail> {
                                   QuickAlert.show(
                                       context: context,
                                       type: QuickAlertType.error,
-                                      title: "Could not send Message",
+                                      title: "Could not generate report",
                                       text: "Something went Wrong");
                                 }
                               }

@@ -49,6 +49,7 @@ class Product {
   String leadid;
   String product;
   String leadtype;
+  String? assignedto;
   String? wpm;
   String? fsp;
 
@@ -56,6 +57,7 @@ class Product {
       {required this.leadid,
       required this.product,
       required this.leadtype,
+      this.assignedto,
       this.wpm,
       this.fsp});
 

@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:intl/intl.dart';
 import 'package:omni_datetime_picker/omni_datetime_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CompletedDelivery extends StatefulWidget {
   const CompletedDelivery({super.key});
@@ -51,10 +52,14 @@ class _CompletedDeliveryState extends State<CompletedDelivery> {
   // Change return type to Future<List<Amast>>
   Future<List<Amast>> _fetchDrfPage(int pageKey) async {
     // print('🚨 _fetchDrfPage ENTERED: pageKey=$pageKey');
+    var sharedprefs = await SharedPreferences.getInstance();
+    
     try {
       final Uri url = Uri.parse('$baseuri/api/completed_deliveries/').replace(
         queryParameters: {
           'page': pageKey.toString(),
+          'ut': sharedprefs.getString('UT'),
+          'mob': sharedprefs.getString('Mobile'),
           if (_searchcontroller.text.isNotEmpty)
             'search': _searchcontroller.text,
           if (_billnosearchcontroller.text.isNotEmpty)

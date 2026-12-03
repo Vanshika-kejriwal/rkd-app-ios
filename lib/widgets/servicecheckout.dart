@@ -883,7 +883,7 @@ class _ServicecheckoutState extends State<Servicecheckout> {
                             padding: const EdgeInsets.all(5.0),
                             child: DropdownSearch<Product>(
                               itemAsString: (Product item) {
-                                return item.product;
+                                return "${item.product} (${item.assignedto})";
                               },
                               compareFn: (Product item1, Product item2) {
                                 return item1.leadid ==

@@ -1,3 +1,4 @@
+import 'package:business_app/screens/leadanalysis.dart';
 import 'package:business_app/widgets/SalePurchaseDetail.dart';
 import 'package:business_app/widgets/SaltBillingDetail.dart';
 import 'package:business_app/widgets/background.dart';
@@ -52,6 +53,27 @@ class SaleReportList extends StatelessWidget {
                         context,
                         MaterialPageRoute(
                           builder: (context) => SalePurchaseDetail(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Card(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    // leading: CircleAvatar(child: Text('${item.id}')),
+                    title: Text(
+                      "Service Report",
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                    tileColor: Colors.transparent,
+                    onTap: () {
+                      // Handle item interaction
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => LeadsAnalysis(),
                         ),
                       );
                     },

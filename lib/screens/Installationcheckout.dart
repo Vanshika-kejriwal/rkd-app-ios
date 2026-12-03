@@ -914,7 +914,7 @@ class _InstallationcheckoutState extends State<Installationcheckout> {
                               padding: const EdgeInsets.all(5.0),
                               child: DropdownSearch<Product>.multiSelection(
                                 itemAsString: (Product item) {
-                                  return item.product;
+                                  return "${item.product} (${item.assignedto})";
                                 },
                                 compareFn: (Product item1, Product item2) {
                                   return item1.leadid ==

@@ -98,7 +98,9 @@ class _PdfviewState extends State<Pdfview> {
   void initState() {
     super.initState();
 
-    final List<String> mobileNumbers = widget.mobileNumbers ?? [];
+    final List<String> mobileNumbers = (widget.mobileNumbers ?? []).map((numb) => numb.trim())
+    .where((numb) => numb.isNotEmpty)
+    .toList();;
 
     // 🎯 CRITICAL CHANGE: Calculate total fields as length + 1
     final int numberOfFields = mobileNumbers.length + 1;
@@ -253,58 +255,60 @@ class _PdfviewState extends State<Pdfview> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Use List.generate to create widgets for ALL controllers
-              ...List.generate(
-                _controllers.length,
-                (index) {
-                  final controller = _controllers[index];
-
-                  String label = "Mobile #${index + 1}";
-
-                  // Optionally, label the last field differently
-                  if (index == _controllers.length - 1) {
-                    label = "Add New Mobile";
-                  }
-
-                  return Padding(
-                    padding: const EdgeInsets.all(5.0),
-                    child: InputField(
-                      label: label,
-                      controller: controller,
-                      sufficon: index == _controllers.length - 1
-                          ? IconButton(
-                              onPressed: () async {
-                                Contact? contact =
-                                    await _contactPicker.selectPhoneNumber();
-                                setState(() {
-                                  _selectedPhoneNumber =
-                                      contact?.selectedPhoneNumber;
-                                  if (_selectedPhoneNumber != null) {
-                                    var phno = _selectedPhoneNumber!
-                                        .replaceAll(" ", "");
-                                    controller.text =
-                                        phno.substring(phno.length - 10);
-                                    _selectedPhoneNumber = null;
-                                  }
-                                });
-                              },
-                              icon: const Icon(Icons.contacts))
-                          : IconButton(
-                              onPressed: () {
-                                // setState(() {
-                                controller.clear();
-                                // });
-                              },
-                              icon: const Icon(Icons.close),
-                            ),
-                    ),
-                  );
-                },
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Use List.generate to create widgets for ALL controllers
+                ...List.generate(
+                  _controllers.length,
+                  (index) {
+                    final controller = _controllers[index];
+            
+                    String label = "Mobile #${index + 1}";
+            
+                    // Optionally, label the last field differently
+                    if (index == _controllers.length - 1) {
+                      label = "Add New Mobile";
+                    }
+            
+                    return Padding(
+                      padding: const EdgeInsets.all(5.0),
+                      child: InputField(
+                        label: label,
+                        controller: controller,
+                        sufficon: index == _controllers.length - 1
+                            ? IconButton(
+                                onPressed: () async {
+                                  Contact? contact =
+                                      await _contactPicker.selectPhoneNumber();
+                                  setState(() {
+                                    _selectedPhoneNumber =
+                                        contact?.selectedPhoneNumber;
+                                    if (_selectedPhoneNumber != null) {
+                                      var phno = _selectedPhoneNumber!
+                                          .replaceAll(" ", "");
+                                      controller.text =
+                                          phno.substring(phno.length - 10);
+                                      _selectedPhoneNumber = null;
+                                    }
+                                  });
+                                },
+                                icon: const Icon(Icons.contacts))
+                            : IconButton(
+                                onPressed: () {
+                                  // setState(() {
+                                  controller.clear();
+                                  // });
+                                },
+                                icon: const Icon(Icons.close),
+                              ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(

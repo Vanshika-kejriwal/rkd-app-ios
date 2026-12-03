@@ -385,7 +385,8 @@ class _LeadDetailState extends State<LeadDetail> {
         product.add(Product(
             leadid: c["LEAD_ID"],
             product: c["LEADFORP"],
-            leadtype: c["LEAD_TYPE"]));
+            leadtype: c["LEAD_TYPE"],
+            assignedto:c['LEADTON']));
       }
     }
     return product;
@@ -1645,7 +1646,7 @@ class _LeadDetailState extends State<LeadDetail> {
                                                           },
                                                           itemAsString:
                                                               (Product item) {
-                                                            return item.product;
+                                                            return "${item.product} (${item.assignedto})";
                                                           },
                                                           popupProps:
                                                               const PopupProps
@@ -1709,7 +1710,7 @@ class _LeadDetailState extends State<LeadDetail> {
                                                           },
                                                           itemAsString:
                                                               (Product item) {
-                                                            return item.product;
+                                                            return "${item.product} (${item.assignedto})";
                                                           },
                                                           popupProps:
                                                               const MultiSelectionPopupProps

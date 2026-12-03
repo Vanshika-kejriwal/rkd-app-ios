@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:business_app/constants.dart';
 import 'package:business_app/models/leads.dart';
 import 'package:business_app/models/utils.dart';
+import 'package:business_app/screens/pdfview.dart';
 import 'package:business_app/services/network_provider.dart';
 import 'package:business_app/widgets/background.dart';
 import 'package:business_app/widgets/input_field.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
 import 'package:flutter_native_contact_picker/model/contact.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:quickalert/models/quickalert_type.dart';
 import 'package:quickalert/widgets/quickalert_dialog.dart';
@@ -217,48 +219,85 @@ class _InstDetailState extends State<InstDetail> {
                                     const Color.fromRGBO(252, 101, 8, 1),
                                 foregroundColor: Colors.white),
                             onPressed: () async {
-                              var mob = await openDialog(
-                                  "Send installation Report", "Mobile Number");
+                             
                               var ino = meeting[index].ino;
-                              if ((mob != null) && (mob.isNotEmpty)) {
+                              
                                 if (context.mounted) {
                                   QuickAlert.show(
                                       context: context,
                                       type: QuickAlertType.loading,
-                                      title: "Sending Message",
+                                      title: "Generating Report",
                                       barrierDismissible: false);
                                 }
-                                String queryparam = "ino=$ino&mob=$mob";
+                                String queryparam = "ino=$ino";
                                 var respcode = await http.get(Uri.parse(
                                     '$baseuri/api/ins_report/?$queryparam'));
-                                if (context.mounted) {
-                                  Navigator.pop(context);
-                                }
+                                
                                 if (respcode.statusCode == 200 ||
                                     respcode.statusCode == 201) {
-                                  if (context.mounted) {
-                                    QuickAlert.show(
-                                        context: context,
-                                        type: QuickAlertType.success,
-                                        title: "Message Sent",
-                                        text: "Successfully sent Message");
-                                  }
-                                  _mobcontroller.clear();
-                                  //successfully sent message
+                                  final jsonResponse = jsonDecode(respcode.body);
+
+                                // --- Extracting Mobile Numbers and Filename ---
+
+                                final List<String> mobileNumbers =
+                                    jsonResponse['mobile_numbers']
+                                        .where((item) => item != null)
+                                        .toList()
+                                        .cast<String>();
+                                final String filename =
+                                    jsonResponse['filename'];
+
+                                print(
+                                    '✅ Received Mobile Numbers: $mobileNumbers');
+                                print('✅ Filename: $filename');
+
+                                // --- Decoding and Saving the PDF File ---
+
+                                final String base64Pdf =
+                                    jsonResponse['pdf_data'];
+
+                                // 3. Base64 Decode the PDF string into raw bytes (Uint8List)
+                                final pdfBytes = base64Decode(base64Pdf);
+                                final dir = await getTemporaryDirectory();
+                                final filepath =
+                                    '${dir.path}/Ins Report (${widget.currentinst?.pjc})-${DateTime.now().millisecondsSinceEpoch}.pdf';
+                                File file = File(filepath);
+                                await file.writeAsBytes(pdfBytes);
+                                Navigator.of(context)
+                                    .pop(); // Close the loading dialog
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => Pdfview(
+                                      file: file,
+                                      type: "Ins Report",
+                                      ac: widget.currentinst!.pjc,
+                                      mobileNumbers: mobileNumbers,
+                                      sno: ino,
+                                    ),
+                                  ),
+                                );
+                                // if (context.mounted) {
+                                //   QuickAlert.show(
+                                //       context: context,
+                                //       type: QuickAlertType.success,
+                                //       title: "Report Generated",
+                                //       text: "Successfully generated Report");
+                                // }
+                                _mobcontroller.clear();
                                 } else {
                                   //something went wrong
                                   if (context.mounted) {
                                     QuickAlert.show(
                                         context: context,
                                         type: QuickAlertType.error,
-                                        title: "Could not send Message",
+                                        title: "Could not generate report",
                                         text: "Something went Wrong");
                                   }
                                 }
-                              }
+                              
                             },
                             child: Text(
-                                "Send Message for Ino ${meeting[index].ino}")),
+                                "Generate Report for Ino ${meeting[index].ino}")),
                         const Divider(
                           thickness: 2.0,
                         )

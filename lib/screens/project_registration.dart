@@ -45,6 +45,11 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
   final _statecontroller = TextEditingController();
   final _citycontroller = TextEditingController();
   final _districtcontroller = TextEditingController();
+  final _stateAddController = TextEditingController();
+  final _districtAddController = TextEditingController();
+  final _pincodeAddController = TextEditingController();
+  List<String> _states = [];
+  late Future<List<String>> _statesFuture;
   final _ownermobilecontroller = TextEditingController();
   final _mobilecontroller = TextEditingController();
   final _mobile2controller = TextEditingController();
@@ -249,6 +254,8 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
   void initState() {
     super.initState();
     getcustomerprojects();
+    _statesFuture = getStates();
+    // _statesFuture = _states;
     // _projects = [Project(pjc: "Add New", pname: "Add New", custtype: "")];
   }
 
@@ -341,6 +348,93 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
         _projectkey.currentState!.openDropDownSearch();
       });
     }
+  }
+
+  Widget _buildAddableDropdown({
+    required String labelText,
+    String? hintText,
+    required List<String> itemsList,
+    required String? selectedItem,
+    required TextEditingController addController,
+    required String addHintText,
+    required String? Function(String?)? validator,
+    required ValueChanged<String?> onSelected,
+    required ValueChanged<String> onAddNew,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.all(5.0),
+      child: DropdownSearch<String>(
+        enabled: _editmode,
+        items: (filter, infiniteScrollProps) => itemsList,
+        autoValidateMode: AutovalidateMode.onUserInteraction,
+        validator: validator,
+        selectedItem: selectedItem,
+        onSelected: onSelected,
+        decoratorProps: DropDownDecoratorProps(
+          decoration: InputDecoration(
+            labelText: labelText,
+            hintText: hintText,
+          ),
+        ),
+        popupProps: PopupProps.dialog(
+          dialogProps: const DialogProps(
+            barrierDismissible: true,
+            barrierLabel: "Dismiss",
+          ),
+          showSelectedItems: true,
+          showSearchBox: true,
+          itemBuilder: (context, item, isSelected, onTap) {
+            return ListTile(
+              title: Text(item),
+              selected: isSelected,
+            );
+          },
+          containerBuilder: (ctx, popupWidget) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: addController,
+                          decoration: InputDecoration(
+                            hintText: addHintText,
+                            isDense: true,
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          final newItem = addController.text.trim();
+                          if (newItem.isNotEmpty) {
+                            final alreadyExists = itemsList.any(
+                              (e) => e.toLowerCase() == newItem.toLowerCase(),
+                            );
+                            if (!alreadyExists) {
+                              onAddNew(newItem);
+                            }
+                            addController.clear();
+                            Navigator.pop(ctx);
+                          }
+                        },
+                        child: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Flexible(child: popupWidget),
+              ],
+            );
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -1179,113 +1273,92 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
                               controller: _add2controller,
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.all(5.0),
-                            child: FutureBuilder<List<String>>(
-                                future: getStates(),
-                                builder: (context, snapshot) {
-                                  if (snapshot.hasData &&
-                                      snapshot.data != null) {
-                                    return DropdownSearch<String>(
-                                      enabled: _editmode,
-                                      items: (filter, infiniteScrollProps) =>
-                                          snapshot.data!,
-                                      // itemAsString: (item) {
-                                      //   return item.pname;
-                                      // },
-                                      autoValidateMode:
-                                          AutovalidateMode.onUserInteraction,
-                                      // filterFn: (item, filter) {
-                                      //   // This function determines which items are shown in the dropdown
-                                      //   // based on the user's input (the 'filter' string).
-                                      //   // It's case-insensitive for better UX.
-                                      //   // print(
-                                      //   //     'filterFn - item: "$item", filter: "$filter"');
-                                      //   return item.pname == "Add New" ||
-                                      //       item.pname
-                                      //           .toLowerCase()
-                                      //           .contains(filter.toLowerCase());
-                                      // },
-                                      validator: (value) {
-                                        if (value == null) {
-                                          return "Please select a State";
-                                        }
-                                        return null;
-                                      },
-                                      popupProps: PopupProps.dialog(
-                                        dialogProps: DialogProps(
-                                          barrierDismissible: true,
-                                          barrierLabel: "Dismiss",
-                                        ),
-                                        itemBuilder:
-                                            (context, item, isSelected, onTap) {
-                                          return ListTile(
-                                            title: Text(item),
-                                          );
-                                        },
-                                        showSearchBox: true,
-                                      ),
-                                      onSelected: (data) {
-                                        setState(() {
-                                          _districts.clear();
-                                          _selectedState = data;
-                                          getDistricts();
-                                        });
-                                        // getprojdetail(data);
-                                      },
-                                      selectedItem: _selectedState,
-                                      decoratorProps:
-                                          const DropDownDecoratorProps(
-                                        decoration: InputDecoration(
-                                          labelText: "Select a State",
-                                        ),
-                                      ),
-                                    );
-                                  } else {
-                                    return const Center(
-                                        child: CircularProgressIndicator());
-                                  }
-                                }),
-                          ),
-                          Padding(
-                              padding: const EdgeInsets.all(5.0),
-                              child: DropdownSearch<String>(
-                                validator: (value) {
-                                  if (value == null) {
-                                    return "Please select a District";
-                                  }
-                                  return null;
-                                },
-                                enabled: _editmode,
-                                popupProps: const PopupProps.dialog(
-                                    dialogProps: DialogProps(
-                                      barrierDismissible: true,
-                                      barrierLabel: "Dismiss",
-                                    ),
-                                    showSelectedItems: true,
-                                    showSearchBox: true),
-                                // mode: Mode.dialog,
-                                // showSelectedItems: true,
-                                items: (filter, infiniteScrollProps) =>
-                                    _districts,
-                                decoratorProps: const DropDownDecoratorProps(
-                                  decoration: InputDecoration(
-                                    labelText: "District*",
-                                    hintText: "Select a District",
-                                  ),
-                                ),
+                          // 1. STATE
+                          FutureBuilder<List<String>>(
+                            future: _statesFuture, // Initialize in initState()
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                      ConnectionState.waiting) {
+                                return const Center(
+                                    child: CircularProgressIndicator());
+                              }
+                              if (snapshot.hasData) {
+                                _states = List<String>.from(snapshot.data!);
+                              }
 
-                                onSelected: (value) {
+                              return _buildAddableDropdown(
+                                labelText: "Select a State",
+                                itemsList: _states,
+                                selectedItem: _selectedState,
+                                addController: _stateAddController,
+                                addHintText: 'Add new state...',
+                                validator: (value) => value == null
+                                    ? "Please select a State"
+                                    : null,
+                                onAddNew: (newState) {
                                   setState(() {
-                                    // _company.clear();
-                                    _selectedDistrict = value;
-                                    _citycontroller.text = _selectedDistrict!;
-                                    // getcomp();
+                                    _states.add(newState);
+                                    _selectedState = newState;
+                                    _districts.clear();
+                                    _selectedDistrict = null;
+                                    _pincodes.clear();
+                                    _selectedpin = null;
                                   });
-                                  getpin();
+                                  getDistricts();
                                 },
-                                selectedItem: _selectedDistrict,
-                              )),
+                                onSelected: (data) {
+                                  setState(() {
+                                    _selectedState = data;
+                                    _districts.clear();
+                                    _selectedDistrict = null;
+                                    _pincodes.clear();
+                                    _selectedpin = null;
+                                  });
+                                  if (data != null) {
+                                    getDistricts();
+                                  }
+                                },
+                              );
+                            },
+                          ),
+
+// 2. DISTRICT
+                          _buildAddableDropdown(
+                            labelText: "District*",
+                            hintText: "Select a District",
+                            itemsList: _districts,
+                            selectedItem: _selectedDistrict,
+                            addController: _districtAddController,
+                            addHintText: 'Add new district...',
+                            validator: (value) => value == null
+                                ? "Please select a District"
+                                : null,
+                            onAddNew: (newDistrict) {
+                              setState(() {
+                                _districts.add(newDistrict);
+                                _selectedDistrict = newDistrict;
+                                _citycontroller.text = newDistrict;
+                                _pincodes.clear();
+                                _selectedpin = null;
+                              });
+                              getpin();
+                            },
+                            onSelected: (value) {
+                              setState(() {
+                                _selectedDistrict = value;
+                                if (value != null) {
+                                  _citycontroller.text = value;
+                                }
+                                _pincodes.clear();
+                                _selectedpin = null;
+                              });
+                              if (value != null) {
+                                getpin();
+                              }
+                            },
+                          ),
+
+// 3. CITY
                           Padding(
                             padding: const EdgeInsets.all(5.0),
                             child: InputField(
@@ -1294,38 +1367,28 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
                               readOnly: !_editmode,
                             ),
                           ),
-                          Padding(
-                              padding: const EdgeInsets.all(5.0),
-                              child: DropdownSearch<String>(
-                                enabled: _editmode,
-                                popupProps: const PopupProps.dialog(
-                                    dialogProps: DialogProps(
-                                      barrierDismissible: true,
-                                      barrierLabel: "Dismiss",
-                                    ),
-                                    showSelectedItems: true,
-                                    showSearchBox: true),
-                                // mode: Mode.dialog,
-                                // showSelectedItems: true,
-                                items: (filter, infiniteScrollProps) =>
-                                    _pincodes,
-                                decoratorProps: const DropDownDecoratorProps(
-                                  decoration: InputDecoration(
-                                    labelText: "Pin Code",
-                                    hintText: "Select a Pin Code",
-                                  ),
-                                ),
 
-                                onSelected: (value) {
-                                  setState(() {
-                                    // _company.clear();
-                                    _selectedpin = value;
-                                    // _citycontroller.text = _selectedDistrict!;
-                                    // getcomp();
-                                  });
-                                },
-                                selectedItem: _selectedpin,
-                              )),
+// 4. PIN CODE
+                          _buildAddableDropdown(
+                            labelText: "Pin Code",
+                            hintText: "Select a Pin Code",
+                            itemsList: _pincodes,
+                            selectedItem: _selectedpin,
+                            addController: _pincodeAddController,
+                            addHintText: 'Add new pin code...',
+                            validator: null,
+                            onAddNew: (newPin) {
+                              setState(() {
+                                _pincodes.add(newPin);
+                                _selectedpin = newPin;
+                              });
+                            },
+                            onSelected: (value) {
+                              setState(() {
+                                _selectedpin = value;
+                              });
+                            },
+                          ),
                           // Padding(
                           //   padding: const EdgeInsets.all(5.0),
                           //   child: InputField(
@@ -1516,12 +1579,11 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
                                   ? null
                                   : (() async {
                                       if (_formkey.currentState!.validate()) {
-                                         setState(() {
-                                            _isLoading = true;
-                                          });
+                                        setState(() {
+                                          _isLoading = true;
+                                        });
                                         var loca = await getLocation();
                                         if (_existpjc != null) {
-                                         
                                           final Map<String, dynamic> data = {
                                             'PJC': _existpjc,
                                             'PNAME': _pnamecontroller.text,
@@ -1531,9 +1593,9 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
                                                 _ownermobilecontroller.text,
                                             'ADD1': _add1controller.text,
                                             'ADD2': _add2controller.text,
-                                            'PIN': _selectedpin,
-                                            'STATE': _selectedState,
-                                            'DIST': _selectedDistrict,
+                                            'PIN': _selectedpin?? "",
+                                            'STATE': _selectedState?? "",
+                                            'DIST': _selectedDistrict??"",
                                             'CITY': _citycontroller.text,
                                             'MNAME': _mnamecontroller.text,
                                             'MOBILE1': _mobilecontroller.text,
@@ -1581,7 +1643,6 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
                                                         Colors.red));
                                           }
                                         } else {
-                                          
                                           setState(() {
                                             _isLoading = true;
                                           });
@@ -1598,9 +1659,9 @@ class _ProjectRegistrationState extends State<ProjectRegistration> {
                                                 _ownermobilecontroller.text,
                                             'ADD1': _add1controller.text,
                                             'ADD2': _add2controller.text,
-                                            'PIN': _selectedpin,
-                                            'STATE': _selectedState,
-                                            'DIST': _selectedDistrict,
+                                            'PIN': _selectedpin ?? "",
+                                            'STATE': _selectedState ?? "",
+                                            'DIST': _selectedDistrict?? "",
                                             'CITY': _citycontroller.text,
                                             'MNAME': _mnamecontroller.text,
                                             'MOBILE1': _mobilecontroller.text,

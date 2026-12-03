@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:business_app/constants.dart';
 import 'package:business_app/models/utils.dart';
-import 'package:business_app/services/network_provider.dart';
 import 'package:business_app/widgets/background.dart';
 import 'package:business_app/widgets/input_field.dart';
 import 'package:dropdown_search/dropdown_search.dart';
@@ -12,9 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:omni_datetime_picker/omni_datetime_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:provider/provider.dart';
 import 'package:quickalert/quickalert.dart';
-import 'package:quickalert/widgets/quickalert_dialog.dart';
 import 'package:share_plus/share_plus.dart';
 
 class SalePurchaseDetail extends StatefulWidget {
@@ -36,7 +33,7 @@ class _SalePurchaseDetailState extends State<SalePurchaseDetail> {
   List<Amast> _selectedhilightcompany = [];
   DateTimeRange? _filteredDate;
   final TextEditingController _datecontroller = TextEditingController();
-  int _selectedBillDetailType = 1;
+  final int _selectedBillDetailType = 1;
   bool _onlySelcted = false;
   String _selectedhilighton = "None";
   List<String> _selectedhilighttradetype = [];
