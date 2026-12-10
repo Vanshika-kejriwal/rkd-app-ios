@@ -287,7 +287,7 @@ class _DashboardState extends State<Dashboard> {
                       MaterialPageRoute(builder: (context) => Sms()),
                     ),
                   ),
-                if (!["consumer", "contractor", "supplier","employee"]
+                if (!["consumer", "contractor", "supplier"]
                     .contains(widget.ut.toLowerCase()))
                   _buildDesignGridTile(
                     title: "Reports",

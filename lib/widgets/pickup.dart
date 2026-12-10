@@ -16,6 +16,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:quickalert/models/quickalert_type.dart';
 import 'package:quickalert/widgets/quickalert_dialog.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PickupForm extends StatefulWidget {
   final List<Invoice>? selectedInvoices;
@@ -692,6 +693,9 @@ class _PickupFormState extends State<PickupForm> {
                       setState(() {
                         _isloading = true;
                       });
+                      final prefs = await SharedPreferences.getInstance();
+                      final loginname = prefs.getString('NAME') ?? '';
+                      final loginmobile = prefs.getString('Mobile') ?? '';
                       http.Response resp;
                       if (widget.selectedInvoices != null) {
                         resp = await http.post(
@@ -705,8 +709,8 @@ class _PickupFormState extends State<PickupForm> {
                                   .join(","),
                               "deltype": _selecteddeltype,
                               'vhn': selectedvhn,
-                              'ename': _selectedename,
-                              'emobile': _selectedemobile,
+                              'ename': _selecteddeltype!.toLowerCase()=="self pickup" ? loginname :_selectedename,
+                              'emobile': _selecteddeltype!.toLowerCase()=="self pickup" ? loginmobile : _selectedemobile,
                               'extra_contact': _mobileController.text
                             });
                       } else {
@@ -716,8 +720,8 @@ class _PickupFormState extends State<PickupForm> {
                               'pickup_no': widget.pickupno,
                               "deltype": _selecteddeltype,
                               'vhn': selectedvhn,
-                              'ename': _selectedename,
-                              'emobile': _selectedemobile,
+                              'ename': _selecteddeltype!.toLowerCase()=="self pickup" ? loginname :_selectedename,
+                              'emobile': _selecteddeltype!.toLowerCase()=="self pickup" ? loginmobile : _selectedemobile,
                               'extra_contact': _mobileController.text
                             });
                       }

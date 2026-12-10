@@ -27,7 +27,8 @@ class _SaltBillingDetailState extends State<SaltBillingDetail> {
       false; // Tracks background page loading without blanking UI
   Timer? _reloadTimer;
   // SaltBillDataSource? _employeeDataSource;
-  final SaltBillDataSource _employeeDataSource = SaltBillDataSource(employeeData: []);
+  final SaltBillDataSource _employeeDataSource =
+      SaltBillDataSource(employeeData: []);
   int _totalRecords = 0;
   int _rowsPerPage = 10;
 
@@ -55,7 +56,8 @@ class _SaltBillingDetailState extends State<SaltBillingDetail> {
       if (response.statusCode == 200) {
         final body = json.decode(response.body);
         // print('Fetched Salt Billing Data: $body');
-        _totalRecords = body.length; // Assuming the API returns a list of records
+        _totalRecords =
+            body.length; // Assuming the API returns a list of records
         final List results = body;
 
         final List<Saltbilling> outstanding = results.map<Saltbilling>((e) {
@@ -200,17 +202,20 @@ class _SaltBillingDetailState extends State<SaltBillingDetail> {
     try {
       final csvString = _generateExportCSVString(allData);
 
-      String? outputFile = await FilePicker.saveFile(
+      final String csvFileName = 'salt_billing_data_all.csv';
+
+      Uri? savedUri = await FilePicker.saveFile(
         dialogTitle: 'Save Complete CSV File',
-        fileName: 'salt_billing_data_all.csv',
-        type: FileType.custom,
-        allowedExtensions: ['csv'],
-        bytes: const Latin1Codec().encode(csvString),
+        fileName: csvFileName,
+        bytes: utf8.encode(csvString),
       );
 
-      if (outputFile != null) {
-        final file = File(outputFile);
-        await file.writeAsString(csvString);
+      if (savedUri != null) {
+        // Only write via dart:io File when a local file: URI is returned (e.g., desktop)
+        if (savedUri.scheme == 'file') {
+          final file = File(savedUri.toFilePath());
+          await file.writeAsString(csvString, encoding: utf8);
+        }
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(

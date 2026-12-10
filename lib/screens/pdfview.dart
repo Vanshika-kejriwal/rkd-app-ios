@@ -59,25 +59,27 @@ class _PdfviewState extends State<Pdfview> {
 
     try {
       // 3. Trigger the native save dialog using the readStream
-      String? path = await FilePicker.saveFile(
-        dialogTitle: 'Save PDF Document',
-        fileName: suggestedFileName,
-        // *** Use readStream instead of bytes ***
-        bytes: await sourceFile.readAsBytes(),
-        type: FileType.custom,
-        allowedExtensions: ['pdf'],
-      );
+      // 3. Trigger the native save dialog and pass the file bytes
+      final String pdfFileName =
+      suggestedFileName.toLowerCase().endsWith('.pdf')
+          ? suggestedFileName
+          : '$suggestedFileName.pdf';
+  Uri? savedUri = await FilePicker.saveFile(
+    dialogTitle: 'Save PDF Document',
+    fileName: pdfFileName,
+    bytes: await sourceFile.readAsBytes(),
+    
+  );
 
-      // 4. Check the result and show feedback
-      if (path != null) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('PDF saved successfully'),
-              // duration: const Duration(seconds: 5),
-            ),
-          );
-        }
+  // 4. Check the result and show feedback
+  if (savedUri != null) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PDF saved successfully'),
+        ),
+      );
+    }
       } else {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -100,7 +102,7 @@ class _PdfviewState extends State<Pdfview> {
 
     final List<String> mobileNumbers = (widget.mobileNumbers ?? []).map((numb) => numb.trim())
     .where((numb) => numb.isNotEmpty)
-    .toList();;
+    .toList();
 
     // 🎯 CRITICAL CHANGE: Calculate total fields as length + 1
     final int numberOfFields = mobileNumbers.length + 1;

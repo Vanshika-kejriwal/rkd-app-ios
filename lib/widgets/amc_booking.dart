@@ -173,6 +173,7 @@ class _AMCState extends State<AMC> {
     //     _selectedcomp.map((item) => item.toJson()).toList();
     final Map<String, dynamic> data = {
       // "CUSTTYPE": _selectedproject!.custtype,
+      'amc_no': widget.amcno,
       'PJC': _selectedproject!.pjc,
       // 'PNAME': _selectedproject!.pname,
       'itemdetail': _selectedamcitemdetail
@@ -189,7 +190,7 @@ class _AMCState extends State<AMC> {
       'AMC_Period': _selectedduration,
       'Bill_date': _billDateController.text,
       'Bill_Number': _billNumberController.text,
-      // 'Qty': _billQuantityController.text,
+      'Qty': _billQuantityController.text,
       'AMC_Date': DateTime.now().toString().split(" ")[0],
       'AMC_Start_Date': _amcstartDateController.text,
       'Rate': _rateController.text,
