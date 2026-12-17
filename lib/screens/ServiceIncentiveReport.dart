@@ -4,7 +4,9 @@ import 'package:business_app/constants.dart';
 import 'package:business_app/models/incentive.dart';
 import 'package:business_app/widgets/CompLeadAnalytics.dart';
 import 'package:business_app/widgets/background.dart';
+import 'package:business_app/widgets/incentivedetail.dart';
 import 'package:dropdown_search/dropdown_search.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -238,7 +240,7 @@ class _IncentiveFilterModalSheetState extends State<IncentiveFilterModalSheet> {
                     onTap: () => setState(
                         () => _tempDateRange = widget.defaultFyDateRange),
                     child: Text(
-                      'Current FY',
+                      'Current Month',
                       style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.primary,
@@ -303,7 +305,7 @@ class _ServiceIncentiveReportState extends State<ServiceIncentiveReport> {
   List<String> selectedProductId = [];
   List<String> selectedCompanyId = [];
   late DateTimeRange selectedDateRange;
-  int? _explodeIdx;
+  String? currentReportId;
   bool isLoading = true;
   String? errorMessage;
   // Dropdown Options
@@ -311,6 +313,7 @@ class _ServiceIncentiveReportState extends State<ServiceIncentiveReport> {
   List<CompanyOption> allCompanies = [];
   List<EmployeeIncentive> employeeStats = [];
   late IncentiveDataSource incentiveDataSource;
+  late CalculationsheetDataSource _calculatondatasource;
 
   DateTimeRange _getCurrentMonth() {
     final now = DateTime.now();
@@ -388,10 +391,21 @@ class _ServiceIncentiveReportState extends State<ServiceIncentiveReport> {
 
       final List<dynamic> decodedList =
           jsonDecode(response.body) as List<dynamic>;
-      final parsedStats = decodedList
-          .map((item) =>
-              EmployeeIncentive.fromJson(item as Map<String, dynamic>))
-          .toList();
+      String? extractedReportId;
+      final List employeeMaps = [];
+      for (final item in decodedList) {
+        if (item is Map<String, dynamic>) {
+          if (item.containsKey('report_id') &&
+              !item.containsKey('employee_name')) {
+            extractedReportId = item['report_id']?.toString();
+          } else {
+            employeeMaps.add(item);
+          }
+        }
+      }
+
+      final parsedStats =
+          employeeMaps.map((item) => EmployeeIncentive.fromJson(item)).toList();
 
       final filteredEmployeeStats = isEmployee
           ? parsedStats.where((stat) {
@@ -404,8 +418,11 @@ class _ServiceIncentiveReportState extends State<ServiceIncentiveReport> {
 
       if (!mounted) return;
       setState(() {
+        currentReportId = extractedReportId;
         employeeStats = filteredEmployeeStats;
         incentiveDataSource = IncentiveDataSource(stats: employeeStats);
+        _calculatondatasource =
+            CalculationsheetDataSource(stats: employeeStats);
         isLoading = false;
       });
     } catch (e) {
@@ -487,11 +504,13 @@ class _ServiceIncentiveReportState extends State<ServiceIncentiveReport> {
         label: header('AMC', alignRight: true),
       ),
       GridColumn(
+        visible: selectedProductId.isEmpty && selectedCompanyId.isEmpty,
         columnName: 'project',
         width: 140,
         label: header('Project Reg.', alignRight: true),
       ),
       GridColumn(
+        visible: selectedProductId.isEmpty && selectedCompanyId.isEmpty,
         columnName: 'site',
         width: 130,
         label: header('Site Info', alignRight: true),
@@ -504,6 +523,192 @@ class _ServiceIncentiveReportState extends State<ServiceIncentiveReport> {
     ];
   }
 
+  void _onCalculationCellTap(DataGridCellTapDetails details) {
+    const int headerRowCount = 2; // 1 stacked header row + 1 column header row
+    final int dataRowIndex = details.rowColumnIndex.rowIndex - headerRowCount;
+    if (dataRowIndex < 0) return;
+
+    final colName = details.column.columnName;
+    if (colName != 'serviceLeads' && colName != 'complainLeads' && colName != 'amcCount' && colName != 'projRegCount' && colName != 'siteInfoCount') return;
+
+    if (currentReportId == null || currentReportId!.isEmpty) return;
+
+    final target =
+        _calculatondatasource.targetForRowIndex(dataRowIndex, colName);
+    if (target == null || target.count <= 0) return;
+    if (kDebugMode) {
+      print(
+        'Tapped on $colName for employee ${target.employeeName}, section ${target.section}, bucket ${target.bucket}, count ${target.count}');
+    }
+    openLeadDrilldownPopup(
+      context: context,
+      reportId: currentReportId!,
+      employeeName: target.employeeName,
+      section: target.section,
+      bucket: target.bucket,
+    );
+    // open detail popup
+    // Navigator.push(
+    //   context,
+    //   MaterialPageRoute(
+    //     builder: (_) => IncentiveLeadDrilldownPage(
+    //       reportId: currentReportId!,
+    //       employeeName: target.employeeName,
+    //       section: target.section,
+    //       bucket: target.bucket,
+    //     ),
+    //   ),
+    // );
+  }
+
+  void openLeadDrilldownPopup({
+    required BuildContext context,
+    required String reportId,
+    required String employeeName,
+    required String section,
+    required String bucket,
+  }) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return LeadDrilldownDialog(
+          reportId: reportId,
+          employeeName: employeeName,
+          section: section,
+          bucket: bucket,
+        );
+      },
+    );
+  }
+
+  Widget buildCalculationGrid() {
+    Widget headerCell(String label, {Alignment alignment = Alignment.center}) {
+      return Container(
+        alignment: alignment,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+      );
+    }
+
+    return SfDataGrid(
+      source: _calculatondatasource,
+      onCellTap: _onCalculationCellTap,
+      frozenColumnsCount: 1,
+      shrinkWrapRows: true,
+      verticalScrollPhysics: const NeverScrollableScrollPhysics(),
+      gridLinesVisibility: GridLinesVisibility.none,
+      headerGridLinesVisibility: GridLinesVisibility.both,
+      rowHeight: 36,
+      headerRowHeight: 34,
+      columns: [
+        GridColumn(
+          columnName: 'employee',
+          width: 160,
+          label: headerCell('Employee', alignment: Alignment.centerLeft),
+        ),
+        GridColumn(
+          columnName: 'serviceType',
+          width: 90,
+          label: headerCell('Type', alignment: Alignment.centerLeft),
+        ),
+        GridColumn(
+          columnName: 'serviceLeads',
+          width: 80,
+          label: headerCell('Leads', alignment: Alignment.centerRight),
+        ),
+        GridColumn(
+          columnName: 'serviceIncentive',
+          width: 110,
+          label: headerCell('Incentive', alignment: Alignment.centerRight),
+        ),
+        GridColumn(
+          columnName: 'complainType',
+          width: 90,
+          label: headerCell('Type', alignment: Alignment.centerLeft),
+        ),
+        GridColumn(
+          columnName: 'complainLeads',
+          width: 80,
+          label: headerCell('Leads', alignment: Alignment.centerRight),
+        ),
+        GridColumn(
+          columnName: 'complainIncentive',
+          width: 110,
+          label: headerCell('Incentive', alignment: Alignment.centerRight),
+        ),
+        // AMC
+        GridColumn(
+          columnName: 'amcCount',
+          width: 105,
+          label: headerCell('Number of', alignment: Alignment.centerRight),
+        ),
+        GridColumn(
+          columnName: 'amcIncentive',
+          width: 130,
+          label:
+              headerCell('Incentive', alignment: Alignment.centerRight),
+        ),
+        // Proj Reg
+        GridColumn(
+          columnName: 'projRegCount',
+          width: 105,
+          label: headerCell('Number of', alignment: Alignment.centerRight),
+        ),
+        GridColumn(
+          columnName: 'projRegIncentive',
+          width: 130,
+          label:
+              headerCell('Incentive Amount', alignment: Alignment.centerRight),
+        ),
+        // Site Info
+        GridColumn(
+          columnName: 'siteInfoCount',
+          width: 105,
+          label: headerCell('Number of', alignment: Alignment.centerRight),
+        ),
+        GridColumn(
+          columnName: 'siteInfoIncentive',
+          width: 130,
+          label:
+              headerCell('Incentive Amount', alignment: Alignment.centerRight),
+        ),
+      ],
+      stackedHeaderRows: [
+        StackedHeaderRow(cells: [
+          StackedHeaderCell(
+            columnNames: ['employee'],
+            child: headerCell(''),
+          ),
+          StackedHeaderCell(
+            columnNames: ['serviceType', 'serviceLeads', 'serviceIncentive'],
+            child: headerCell('Service'),
+          ),
+          StackedHeaderCell(
+            columnNames: ['complainType', 'complainLeads', 'complainIncentive'],
+            child: headerCell('Complain'),
+          ),
+          StackedHeaderCell(
+            columnNames: ['amcCount', 'amcIncentive'],
+            child: headerCell('AMC'),
+          ),
+          StackedHeaderCell(
+            columnNames: ['projRegCount', 'projRegIncentive'],
+            child: headerCell('Proj Reg'),
+          ),
+          StackedHeaderCell(
+            columnNames: ['siteInfoCount', 'siteInfoIncentive'],
+            child: headerCell('Site Info'),
+          ),
+        ]),
+      ],
+    );
+  }
+
   Future<void> _loadInitialData() async {
     setState(() {
       isLoading = true;
@@ -511,7 +716,8 @@ class _ServiceIncentiveReportState extends State<ServiceIncentiveReport> {
     });
 
     try {
-      print('Fetching incentive filter options from: $baseuri/api/incentive-filter-options/');
+      print(
+          'Fetching incentive filter options from: $baseuri/api/incentive-filter-options/');
       final response =
           await http.get(Uri.parse('$baseuri/api/incentive-filter-options/'));
       print('Response status: ${response.statusCode}');
@@ -561,64 +767,93 @@ class _ServiceIncentiveReportState extends State<ServiceIncentiveReport> {
   Widget build(BuildContext context) {
     final dateFmt = DateFormat('dd MMM yy');
     return Background(
-        appbartitle: Text("Service Incentive"),
-        appbaractions: [],
-        appbar: true,
-        childs: Column(children: [
-          InkWell(
-            onTap: _openFilterModal,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              color: Theme.of(context)
-                  .colorScheme
-                  .surfaceContainerHighest
-                  .withValues(alpha: 0.5),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    const Icon(Icons.tune, size: 16),
-                    const SizedBox(width: 8),
-                    Chip(
-                      label: Text(_selectedProductLabel,
-                          style: const TextStyle(fontSize: 12)),
-                      visualDensity: VisualDensity.compact,
+      appbartitle: const Text("Service Incentive"),
+      appbaractions: const [],
+      appbar: true,
+      childs: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                onTap: _openFilterModal,
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest
+                      .withValues(alpha: 0.5),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.tune, size: 16),
+                        const SizedBox(width: 8),
+                        Chip(
+                          label: Text(_selectedProductLabel,
+                              style: const TextStyle(fontSize: 12)),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        const SizedBox(width: 6),
+                        Chip(
+                          label: Text(_selectedCompanyLabel,
+                              style: const TextStyle(fontSize: 12)),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        const SizedBox(width: 6),
+                        Chip(
+                          label: Text(
+                            '${dateFmt.format(selectedDateRange.start)} - ${dateFmt.format(selectedDateRange.end)}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    Chip(
-                      label: Text(_selectedCompanyLabel,
-                          style: const TextStyle(fontSize: 12)),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    const SizedBox(width: 6),
-                    Chip(
-                      label: Text(
-                        '${dateFmt.format(selectedDateRange.start)} - ${dateFmt.format(selectedDateRange.end)}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              if (isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Center(child: Text(errorMessage!)),
+                )
+              else if (employeeStats.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: Text("No data available")),
+                )
+              else ...[
+                SfDataGrid(
+                  source: incentiveDataSource,
+                  columns: _buildColumns(),
+                  frozenColumnsCount: 1,
+                  shrinkWrapRows: true,
+                  verticalScrollPhysics: const NeverScrollableScrollPhysics(),
+                  columnWidthMode: ColumnWidthMode.none,
+                  gridLinesVisibility: GridLinesVisibility.both,
+                  headerGridLinesVisibility: GridLinesVisibility.both,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Calculation Sheet',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                buildCalculationGrid(),
+                const SizedBox(height: 12),
+              ],
+            ],
           ),
-          Expanded(
-            child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : errorMessage != null
-                    ? Center(child: Text(errorMessage!))
-                    : employeeStats.isEmpty
-                        ? const Center(child: Text("No data available"))
-                        : SfDataGrid(
-                            source: incentiveDataSource,
-                            columns: _buildColumns(),
-                            columnWidthMode: ColumnWidthMode.none,
-                            gridLinesVisibility: GridLinesVisibility.both,
-                            headerGridLinesVisibility: GridLinesVisibility.both,
-                          ),
-          ),
-        ]));
+        ),
+      ),
+    );
   }
 }

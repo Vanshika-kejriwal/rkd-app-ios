@@ -66,13 +66,14 @@ class _InstallationcheckoutState extends State<Installationcheckout> {
   // Calculated field
   double _gstAmount = 0.0;
   String _selectedstatus = '';
+  String? _loginname;
   String _selectedgst = '';
   LeadCategory? _selectedcategory;
   final String _pname = '';
   String _checkoutloca = '';
   bool _isLoading = false;
   bool _showquestions = true;
-  // bool _isAdmin = false;
+  bool _isAdmin = false;
   bool _resendotp = false;
   bool _dataupload = false;
   final _commentcontroller = TextEditingController();
@@ -429,7 +430,8 @@ class _InstallationcheckoutState extends State<Installationcheckout> {
       "GST": double.tryParse(_gstamountcontroller.text)?.toStringAsFixed(2) ??
           "0.00",
       "SEND_MSG": sendmsg,
-      'LEAD_ID': _selectedfollowupproduct.map((e)=> e.leadid).toList().join(","),
+      'LEAD_ID':
+          _selectedfollowupproduct.map((e) => e.leadid).toList().join(","),
       'IBYOUR': _selectedinsbyour ?? "",
       'waranty_period': _selectedfollowupproduct.isNotEmpty
           ? jsonEncode(_selectedfollowupproduct
@@ -872,14 +874,20 @@ class _InstallationcheckoutState extends State<Installationcheckout> {
     );
   }
 
+  Future<void> _loadUserSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _ut = prefs.getString('UT') ?? '';
+      _isAdmin = (prefs.getString('UT') ?? '').trim().toLowerCase() == 'admin';
+      _loginname = prefs.getString('NAME');
+    });
+  }
+
   @override
   void initState() {
-    SharedPreferences.getInstance().then((prefs) {
-      setState(() {
-        _ut = prefs.getString("UT") ?? "";
-      });
-    });
     super.initState();
+    _loadUserSession();
   }
 
   @override
@@ -921,14 +929,22 @@ class _InstallationcheckoutState extends State<Installationcheckout> {
                                       item2
                                           .leadid; // Or whatever unique property your Product model uses
                                 },
-                                popupProps:
-                                    const MultiSelectionPopupProps.dialog(
-                                        dialogProps: DialogProps(
-                                            barrierDismissible: true,
-                                            barrierLabel: "Dismiss"),
-                                        // showSelectedItems:
-                                        //     true,
-                                        showSearchBox: true),
+                                popupProps: MultiSelectionPopupProps.dialog(
+                                    disabledItemFn: (item) {
+                                      if (!_isAdmin &&
+                                          (_loginname!.toLowerCase() !=
+                                              item.assignedto!.toLowerCase())) {
+                                        return true;
+                                      } else {
+                                        return false;
+                                      }
+                                    },
+                                    dialogProps: const DialogProps(
+                                        barrierDismissible: true,
+                                        barrierLabel: "Dismiss"),
+                                    // showSelectedItems:
+                                    //     true,
+                                    showSearchBox: true),
                                 // mode: Mode.dialog,
                                 // showSelectedItems: true,
                                 items: (filter, infiniteScrollProps) =>
@@ -1114,7 +1130,8 @@ class _InstallationcheckoutState extends State<Installationcheckout> {
                                     padding: const EdgeInsets.all(5.0),
                                     child: DropdownSearch<String>(
                                       popupProps: PopupProps.dialog(
-                                        title: Text("${product.product} Warranty"),
+                                        title:
+                                            Text("${product.product} Warranty"),
                                         dialogProps: const DialogProps(
                                           barrierDismissible: true,
                                           barrierLabel: "Dismiss",
@@ -1150,7 +1167,8 @@ class _InstallationcheckoutState extends State<Installationcheckout> {
                                     child: DropdownSearch<String>(
                                       enabled: _ut!.toLowerCase() == "admin",
                                       popupProps: PopupProps.dialog(
-                                        title: Text("${product.product} Free Service"),
+                                        title: Text(
+                                            "${product.product} Free Service"),
                                         dialogProps: const DialogProps(
                                           barrierDismissible: true,
                                           barrierLabel: "Dismiss",
@@ -2111,8 +2129,11 @@ class _InstallationcheckoutState extends State<Installationcheckout> {
                                                       _isLoading = false;
                                                       _dataupload = false;
                                                     });
-                                                    var sp = await SharedPreferences.getInstance();
-                                                    sp.remove("checkindata_${widget.pjc}");
+                                                    var sp =
+                                                        await SharedPreferences
+                                                            .getInstance();
+                                                    sp.remove(
+                                                        "checkindata_${widget.pjc}");
                                                     ScaffoldMessenger
                                                             .of(context)
                                                         .showSnackBar(SnackBar(

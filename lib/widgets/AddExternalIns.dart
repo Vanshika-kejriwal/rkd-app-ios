@@ -113,13 +113,14 @@ class _AddExternalInsState extends State<AddExternalIns> {
       setState(() {
         _isLoading = false;
       });
-      final result = json.decode(resp.body);
-      final String message = result['message'];
-      final String amcNumber = result['amc_number'];
+      // final result = json.decode(resp.body);
+      // final String message = result['message'];
+      // final String amcNumber = result['amc_number'];
 
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: const Text("Data saved successfully"),
           backgroundColor: Colors.green[400]));
+      Navigator.of(context).pop();
       // if (kDebugMode) {
       //   SendNotificationService.sendNotificationUsingApi(
       //       token: "test",

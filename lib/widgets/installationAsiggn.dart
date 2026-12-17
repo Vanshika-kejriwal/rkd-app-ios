@@ -358,6 +358,8 @@ class _InstallationasiggnState extends State<Installationasiggn> {
   }
 
   Future<void> getcategory() async {
+    // print(
+    //     '$baseuri/api/leadstatcategory/?status=servicebooking&type=SERVICE&pjc=${_selectedproject!.pjc}&product=${_selectedproduct[0]}');
     final response = await http.get(Uri.parse(
         '$baseuri/api/leadstatcategory/?status=servicebooking&type=SERVICE&pjc=${_selectedproject!.pjc}&product=${_selectedproduct[0]}'));
     final body = json.decode(response.body);

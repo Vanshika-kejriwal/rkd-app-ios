@@ -73,7 +73,7 @@ class _ServicecheckoutState extends State<Servicecheckout> {
   String _checkoutloca = '';
   bool _isLoading = false;
   bool _showquestions = true;
-  // bool _isAdmin = false;
+  bool _isAdmin = false;
   bool _resendotp = false;
   bool _dataupload = false;
   final _commentcontroller = TextEditingController();
@@ -83,6 +83,7 @@ class _ServicecheckoutState extends State<Servicecheckout> {
   String? _selectedleadtype;
   Product? _selectedfollowupproduct;
   int _leadstat = 1;
+  String? _loginname;
   bool _questionsanswered = false;
   String? _monthlySaltConsumption;
   final ImagePicker _picker = ImagePicker();
@@ -852,6 +853,21 @@ class _ServicecheckoutState extends State<Servicecheckout> {
     }
   }
 
+  Future<void> _loadUserSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _isAdmin = (prefs.getString('UT') ?? '').trim().toLowerCase() == 'admin';
+      _loginname = prefs.getString('NAME');
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserSession();
+  }
+
   @override
   Widget build(BuildContext context) {
     double swidth = MediaQuery.of(context).size.width;
@@ -890,8 +906,17 @@ class _ServicecheckoutState extends State<Servicecheckout> {
                                     item2
                                         .leadid; // Or whatever unique property your Product model uses
                               },
-                              popupProps: const PopupProps.dialog(
-                                  dialogProps: DialogProps(
+                              popupProps: PopupProps.dialog(
+                                  disabledItemFn: (item) {
+                                    if (!_isAdmin &&
+                                        (_loginname!.toLowerCase() !=
+                                            item.assignedto!.toLowerCase())) {
+                                      return true;
+                                    } else {
+                                      return false;
+                                    }
+                                  },
+                                  dialogProps: const DialogProps(
                                       barrierDismissible: true,
                                       barrierLabel: "Dismiss"),
                                   // showSelectedItems:

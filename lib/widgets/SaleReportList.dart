@@ -80,27 +80,27 @@ class SaleReportList extends StatelessWidget {
                     },
                   ),
                 ),
-                // Card(
-                //   color: Colors.transparent,
-                //   child: ListTile(
-                //     // leading: CircleAvatar(child: Text('${item.id}')),
-                //     title: Text(
-                //       "Service Incentive",
-                //       style: const TextStyle(
-                //           fontSize: 15, fontWeight: FontWeight.bold),
-                //     ),
-                //     tileColor: Colors.transparent,
-                //     onTap: () {
-                //       // Handle item interaction
-                //       Navigator.push(
-                //         context,
-                //         MaterialPageRoute(
-                //           builder: (context) => ServiceIncentiveReport(),
-                //         ),
-                //       );
-                //     },
-                //   ),
-                // ),
+                Card(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    // leading: CircleAvatar(child: Text('${item.id}')),
+                    title: Text(
+                      "Service Incentive",
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                    tileColor: Colors.transparent,
+                    onTap: () {
+                      // Handle item interaction
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ServiceIncentiveReport(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ],
             ))
           ],

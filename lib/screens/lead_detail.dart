@@ -120,6 +120,7 @@ class _LeadDetailState extends State<LeadDetail> {
     );
   }
 
+  String? _loginname;
   bool ischeckedin = false;
   String _checkin = '';
   String _checkinloca = '';
@@ -386,7 +387,7 @@ class _LeadDetailState extends State<LeadDetail> {
             leadid: c["LEAD_ID"],
             product: c["LEADFORP"],
             leadtype: c["LEAD_TYPE"],
-            assignedto:c['LEADTON']));
+            assignedto: c['LEADTON']));
       }
     }
     return product;
@@ -924,7 +925,9 @@ class _LeadDetailState extends State<LeadDetail> {
     var sharedpref = await SharedPreferences.getInstance();
     var username = sharedpref.getString('NAME')!;
     var ut = sharedpref.getString("UT")!;
-
+    setState(() {
+      _loginname = username;
+    });
     // 1. ADMIN always has full access
     if (ut == "ADMIN") {
       return true;
@@ -935,7 +938,6 @@ class _LeadDetailState extends State<LeadDetail> {
       // Make sure `baseUrl` matches your project's API base URL configuration
       final response = await http.get(
         Uri.parse('$baseuri/api/leadspermission/$_pjc/'),
-        
       );
 
       if (response.statusCode == 200) {
@@ -947,7 +949,8 @@ class _LeadDetailState extends State<LeadDetail> {
         // 3. Check if any of those open leads are assigned to the current user
         for (var lead in openLeads) {
           // print("Checking lead assignment: ${lead['assigned_to']} against $username");
-          if ((lead['assigned_to'] == username) && (ut.toLowerCase() == "employee")) {
+          if ((lead['assigned_to'] == username) &&
+              (ut.toLowerCase() == "employee")) {
             return true; // The user is the right person for at least one active open lead
           }
         }
@@ -1713,10 +1716,22 @@ class _LeadDetailState extends State<LeadDetail> {
                                                             return "${item.product} (${item.assignedto})";
                                                           },
                                                           popupProps:
-                                                              const MultiSelectionPopupProps
+                                                              MultiSelectionPopupProps
                                                                   .dialog(
+                                                            disabledItemFn:
+                                                                (item) {
+                                                              if (!_isAdmin &&
+                                                                  (_loginname!
+                                                                          .toLowerCase() !=
+                                                                      item.assignedto!
+                                                                          .toLowerCase())) {
+                                                                return true;
+                                                              } else {
+                                                                return false;
+                                                              }
+                                                            },
                                                             dialogProps:
-                                                                DialogProps(
+                                                                const DialogProps(
                                                               barrierDismissible:
                                                                   true,
                                                               barrierLabel:
@@ -1952,19 +1967,19 @@ class _LeadDetailState extends State<LeadDetail> {
                                                                 return DropdownSearch<
                                                                     InvItem>.multiSelection(
                                                                   // enabled: !_resendotp,
-                                                                  popupProps: const MultiSelectionPopupProps
+                                                                  popupProps: MultiSelectionPopupProps
                                                                       .dialog(
-                                                                      dialogProps:
-                                                                          DialogProps(
-                                                                        barrierDismissible:
-                                                                            true,
-                                                                        barrierLabel:
-                                                                            "Dismiss",
-                                                                      ),
-                                                                      showSelectedItems:
-                                                                          true,
-                                                                      showSearchBox:
-                                                                          true),
+                                                                          dialogProps:
+                                                                              DialogProps(
+                                                                            barrierDismissible:
+                                                                                true,
+                                                                            barrierLabel:
+                                                                                "Dismiss",
+                                                                          ),
+                                                                          showSelectedItems:
+                                                                              true,
+                                                                          showSearchBox:
+                                                                              true),
                                                                   // mode: Mode.dialog,
                                                                   // showSelectedItems: true,
                                                                   items: (filter,
