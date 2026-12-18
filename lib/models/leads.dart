@@ -20,12 +20,15 @@ class PendingInst {
   String custtype;
   List<dynamic> products;
   String cdate;
+  String? category;
+
   PendingInst(
       {required this.pjc,
       required this.pname,
       required this.custtype,
       required this.products,
-      required this.cdate});
+      required this.cdate,
+      this.category});
 }
 
 class UnassignedLead {

@@ -334,9 +334,9 @@ class _ListLeadsState extends State<ListLeads> {
                                 fontWeight: FontWeight.bold,
                                 backgroundColor: lead.leadtype == "INSTALLATION"
                                     ? Colors.orange[700]
-                                    : lead.leadtype == "COMPLAIN"
+                                    : lead.leadtype!.contains('COMPLAIN')
                                         ? Colors.green[400]
-                                        : lead.leadtype == "SERVICE"
+                                        : lead.leadtype!.contains('SERVICE')
                                             ? Colors.yellow
                                             : Colors.white,
                               ),

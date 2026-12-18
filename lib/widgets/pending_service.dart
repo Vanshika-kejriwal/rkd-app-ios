@@ -82,26 +82,27 @@ class _PendingServiceState extends State<PendingService> {
                     pname: lead["PNAME"],
                     custtype: lead["CUSTTYPE"],
                     products: lead["PRODUCTS"],
-                    cdate: lead['DATE']));
+                    cdate: lead['DATE'],
+                    category: lead['CATEGORY']));
               });
             }
-            leads.sort((a, b) {
-              if (leads.isNotEmpty) {
-                // print(b.lastfollowup);
-                // b.lastfollowup = b.lastfollowup.replaceAll('\u202f', ' ');
-                // String yourDateString = a.lastfollowup;
-                // for (int i = 0; i < yourDateString.length; i++) {
-                //   print(
-                //       "Char at $i: '${yourDateString[i]}' (Code: ${yourDateString.codeUnitAt(i)})");
-                // }
-                var dateb = DateFormat("dd/MM/yyyy").parse(b.cdate);
-                // a.lastfollowup = a.lastfollowup.replaceAll('\u202f', ' ');
-                var datea = DateFormat("dd/MM/yyyy").parse(a.cdate);
-                return datea.compareTo(dateb);
-              }
-              // 7/10/1996 5:08 PM
-              return 0;
-            });
+            // leads.sort((a, b) {
+            //   if (leads.isNotEmpty) {
+            //     // print(b.lastfollowup);
+            //     // b.lastfollowup = b.lastfollowup.replaceAll('\u202f', ' ');
+            //     // String yourDateString = a.lastfollowup;
+            //     // for (int i = 0; i < yourDateString.length; i++) {
+            //     //   print(
+            //     //       "Char at $i: '${yourDateString[i]}' (Code: ${yourDateString.codeUnitAt(i)})");
+            //     // }
+            //     var dateb = DateFormat("dd/MM/yyyy").parse(b.cdate);
+            //     // a.lastfollowup = a.lastfollowup.replaceAll('\u202f', ' ');
+            //     var datea = DateFormat("dd/MM/yyyy").parse(a.cdate);
+            //     return datea.compareTo(dateb);
+            //   }
+            //   // 7/10/1996 5:08 PM
+            //   return 0;
+            // });
             _isAdmin = ut == 'ADMIN';
             _isDataLoaded = true;
           });
@@ -499,7 +500,22 @@ class _PendingServiceState extends State<PendingService> {
                                   subtitle: Text(
                                       "${_foundleads[index].custtype}\n${_foundleads[index].products.join(",")}"),
                                   isThreeLine: true,
-                                  trailing: Text(_foundleads[index].cdate),
+                                  trailing: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(_foundleads[index].cdate),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _foundleads[index].category?? "",
+                                        style: const TextStyle(
+                                          color: Colors.black87,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                   tileColor: Colors.transparent,
                                   onTap: () async {
                                     var sharedpref =

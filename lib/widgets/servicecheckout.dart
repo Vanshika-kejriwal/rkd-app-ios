@@ -624,7 +624,7 @@ class _ServicecheckoutState extends State<Servicecheckout> {
       {"q": "Drinking Water Installed ?", "type": "dropdown"},
       {"q": "Cuno (1Micron) filter flow after cleaning", "type": "text"},
     ],
-    "LOCKS & HARDWARE": [
+    "LOCKS AND HARDWARE": [
       {"q": "All Lock Checked", "type": "dropdown"},
       {"q": "Battery Changed", "type": "text"},
       {"q": "All Handle Tightened", "type": "dropdown"},
@@ -680,8 +680,8 @@ class _ServicecheckoutState extends State<Servicecheckout> {
       case 'water treatment':
         questions = _productQuestions['WATER TREATMENT']!;
         break;
-      case 'locks & hardware':
-        questions = _productQuestions['LOCKS & HARDWARE']!;
+      case 'locks and hardware':
+        questions = _productQuestions['LOCKS AND HARDWARE']!;
         break;
       case 'pumps':
         questions = _productQuestions['PUMPS']!;
