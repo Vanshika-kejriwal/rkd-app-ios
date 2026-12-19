@@ -172,6 +172,32 @@ class _AMCDetailState extends State<AMCDetail> {
     );
   }
 
+  DateTime calculateAmcEndDate({
+    required DateTime startDate,
+    required int durationInMonths,
+    bool isInclusive = true, // Standard AMC contracts subtract 1 day
+  }) {
+    // 1. Calculate target year and month
+    final int targetYear =
+        startDate.year + ((startDate.month + durationInMonths - 1) ~/ 12);
+    final int targetMonth = (startDate.month + durationInMonths - 1) % 12 + 1;
+
+    // 2. Clamp the day so Jan 31 + 1 month becomes Feb 28/29 (not March 3)
+    final int maxDaysInMonth =
+        DateUtils.getDaysInMonth(targetYear, targetMonth);
+    final int clampedDay =
+        startDate.day > maxDaysInMonth ? maxDaysInMonth : startDate.day;
+
+    DateTime endDate = DateTime(targetYear, targetMonth, clampedDay);
+
+    // 3. Subtract 1 day for standard contract periods (e.g., Jan 1 to Dec 31)
+    // if (isInclusive) {
+    //   endDate = endDate.subtract(const Duration(days: 1));
+    // }
+
+    return endDate;
+  }
+
   Future<void> getmeetingdetail() async {
     String pjc = widget.currentlead?.pjc ?? '';
     final connectivityProvider =
@@ -225,11 +251,14 @@ class _AMCDetailState extends State<AMCDetail> {
                 inputFormat.parse(meet['AMC_Start_Date'].toString().trim());
 
             // 3. Extract the days count safely
-            int days = int.parse(meet['AMC_Period'].toString().split(' ')[0]);
+            int months = int.parse(meet['AMC_Period'].toString().split(' ')[0]);
 
             // 4. Add duration and format back into the desired display string
-            var amcenddate = DateFormat('dd/MM/yyyy')
-                .format(parsedStartDate.add(Duration(days: days * 30)));
+            var amcenddate =
+                DateFormat('dd/MM/yyyy').format(calculateAmcEndDate(
+              startDate: parsedStartDate,
+              durationInMonths: months,
+            ));
 
             // Push into our temporary local list
             parsedMeetings.add(AMCDetailModel(
@@ -335,48 +364,48 @@ class _AMCDetailState extends State<AMCDetail> {
           IconButton(
               onPressed: () async {
                 var mob = await openRemMsgDialog();
-                if (mob != null &&
-                      mob.isNotEmpty){
-                        QuickAlert.show(
-                      context: context,
-                      type: QuickAlertType.loading,
-                      title: 'Please wait',
-                      text: 'Sending Message...',
-                      barrierDismissible: false,
-                    );
-                    var resp = await http.get(
-          Uri.parse(
-              '$baseuri/api/amcpaymentrequestmsg/?mob=$mob&amcno=${filtermeeting.map((e)=>e.amcno).toList().join(",")}'),
-          headers: {"Content-Type": "application/json"});
-          if (resp.statusCode == 200) {
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                        QuickAlert.show(
-                          context: context,
-                          type: QuickAlertType.success,
-                          title: 'Success',
-                          text: 'Message Sent Successfully',
-                        );
-                      }
-                    } else {
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                        QuickAlert.show(
-                          context: context,
-                          type: QuickAlertType.error,
-                          title: 'Error',
-                          text: 'Failed to send Messege please try again.',
-                        );
-                      }
+                if (mob != null && mob.isNotEmpty) {
+                  QuickAlert.show(
+                    context: context,
+                    type: QuickAlertType.loading,
+                    title: 'Please wait',
+                    text: 'Sending Message...',
+                    barrierDismissible: false,
+                  );
+                  var resp = await http.get(
+                      Uri.parse(
+                          '$baseuri/api/amcpaymentrequestmsg/?mob=$mob&amcno=${filtermeeting.map((e) => e.amcno).toList().join(",")}'),
+                      headers: {"Content-Type": "application/json"});
+                  if (resp.statusCode == 200) {
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                      QuickAlert.show(
+                        context: context,
+                        type: QuickAlertType.success,
+                        title: 'Success',
+                        text: 'Message Sent Successfully',
+                      );
                     }
-                      }else{
-                         QuickAlert.show(
-                          context: context,
-                          type: QuickAlertType.error,
-                          title: 'No Mobile numbers ',
-                          text: 'Please enter at least one phone number to send message',
-                        );
-                      }
+                  } else {
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                      QuickAlert.show(
+                        context: context,
+                        type: QuickAlertType.error,
+                        title: 'Error',
+                        text: 'Failed to send Messege please try again.',
+                      );
+                    }
+                  }
+                } else {
+                  QuickAlert.show(
+                    context: context,
+                    type: QuickAlertType.error,
+                    title: 'No Mobile numbers ',
+                    text:
+                        'Please enter at least one phone number to send message',
+                  );
+                }
               },
               icon: Icon(Icons.notifications_outlined))
       ],
@@ -691,6 +720,10 @@ class _AMCDetailState extends State<AMCDetail> {
                                             var jcc = await openDialog(
                                                 " Cash Recieve OTP",
                                                 "Enter OTP");
+                                            QuickAlert.show(
+                                                context: context,
+                                                type: QuickAlertType.loading,
+                                                text: "Verifying OTP");
                                             var otpverifyresp = await http.post(
                                                 Uri.parse(
                                                     '$baseuri/api/amcpaymentverify/'),
@@ -709,14 +742,17 @@ class _AMCDetailState extends State<AMCDetail> {
                                                   "Content-Type":
                                                       "application/json"
                                                 });
+                                            Navigator.of(context).pop();
                                             if (otpverifyresp.statusCode ==
                                                 200) {
-                                              QuickAlert.show(
-                                                  context: context,
-                                                  type: QuickAlertType.success,
-                                                  title: "AMC Payment",
-                                                  text:
-                                                      "OTP Verified successfully and payment details added");
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(SnackBar(
+                                                      content: const Text(
+                                                          "OTP verified successfully and payment detail added"),
+                                                      backgroundColor:
+                                                          Colors.green[400]));
+                                              // Navigator.of(context).pop();
+                                              Navigator.of(context).pop();
                                             } else {
                                               QuickAlert.show(
                                                   context: context,
