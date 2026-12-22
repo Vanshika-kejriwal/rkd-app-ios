@@ -197,7 +197,7 @@ class _ServicecheckoutState extends State<Servicecheckout> {
 
   Future<void> getcategory() async {
     final response = await http.get(Uri.parse(
-        '$baseuri/api/leadstatcategory/?status=$_selectedstatus&type=SERVICE&pjc=${widget.pjc}&product=${_selectedfollowupproduct?.product}&items=${_selectedinstallationitems.map((item) => item.code).toList().join(",")}'));
+        '$baseuri/api/leadstatcategory/?status=$_selectedstatus&type=SERVICE&leadid=${_selectedfollowupproduct?.leadid}&pjc=${widget.pjc}&product=${_selectedfollowupproduct?.product}&items=${_selectedinstallationitems.map((item) => item.code).toList().join(",")}'));
     final body = json.decode(response.body);
     List<LeadCategory> names = [];
     var insDate = "";
